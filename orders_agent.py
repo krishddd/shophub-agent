@@ -6,7 +6,9 @@ from pydantic import BaseModel
 import guardrails
 
 app = FastAPI(title="ShopHub Orders Sub-Agent")
-STORE_API_URL = os.getenv("STORE_API_URL" , "http://localhost:8000")
+STORE_API_URL = os.getenv("STORE_API_URL" , "http://localhost:8001")
+SKILLS = {"list_orders","lookup_order","refund_order","cancel_order"}
+
 
 class JsonRpcRequest(BaseModel):
 	jsonrpc:str = "2.0"
@@ -35,11 +37,11 @@ def agent_card(request: Request):
 }
 
 
-def praser_error(resp: httpx.response)-> dict:
+def praser_error(resp: httpx.Response)-> dict:
 	try:
 		detail = resp.json().get("detail",resp.text)
 	except Exception:
-		detail = rsp.text
+		detail = resp.text
 	return {"ok":False,"status_code":resp.status_code,"error":guardrails.redact_pii(str(detail))}
 
 async def call_store_skill(method:str, params:dict ,auth_header:str)->dict:
@@ -48,13 +50,13 @@ async def call_store_skill(method:str, params:dict ,auth_header:str)->dict:
 		if method == "list_orders":
 			query = {"status": params["status"]} if params.get("status") else {}
 			resp = await client.get("/orders",params = query,headers=headers)
-			if rsp.status_code >=400:
+			if resp.status_code >=400:
 				return praser_error(resp)
-			retrun{"ok":True , "orders":guardrails.sanitize_orders(resp.json())}
+			return{"ok":True , "orders":guardrails.sanitize_orders(resp.json())}
 
 		order_id = str(params.get("id","")).strip()
 		if not order_id:
-			return {"ok":Fasle , "error":"Missing order id"}
+			return {"ok":False , "error":"Missing order id"}
 
 		if method == "lookup_order":
 			resp = await client.get("/orders/lookup", params={"id":order_id},headers=headers)
@@ -64,24 +66,24 @@ async def call_store_skill(method:str, params:dict ,auth_header:str)->dict:
 
 			if not data.get("status"):
 				return {"ok":False ,"error":data.get("message","order not found")}
-			return {"ok":True ,"order":guardrails.sanitize_orders(data["order"])}
-		path = "/orders/refund" if method =="refund_order" else "orders/cancel"
+			return {"ok":True ,"order":guardrails.sanitize_order(data["order"])}
+		path = "/orders/refund" if method =="refund_order" else "/orders/cancel"
 		resp =await client.post(path , json={"id":order_id},headers=headers)
 		if resp.status_code >=400:
 			return praser_error(resp)
 		data = resp.json()
-		return {"ok":True ,"action":data.get("status"),"order":guardrails.sanitize_orders(data["order"])}
+		return {"ok":True ,"action":data.get("status"),"order":guardrails.sanitize_order(data["order"])}
 
-@app.post("/"):
+@app.post("/")
 async def handle_rpc(rpc:JsonRpcRequest,authorization:str | None =Header(default=None)):
 	if not authorization or not authorization.startswith("Bearer "):
 		return {"jsonrpc":"2.0", "id":rpc.id,"error":{"code":-32001,"message":"Missing bearer token"}}
-	if rpc.method not in skills:
+	if rpc.method not in SKILLS:
 		return {"jsonrpc":"2.0","id":rpc.id,"error":{"code":-32601,"message":f"unknown method:{rpc.method}"}}
 	try:
 		result = await call_store_skill(rpc.method,rpc.params,authorization)
-		return {"jsonrpc":"2.0","id":rpc.id,"results":result}
-	except httpx.Requesterror as exc:
+		return {"jsonrpc":"2.0","id":rpc.id,"result":result}
+	except httpx.RequestError as exc:
 		return {"jsonrpc":"2.0","id":rpc.id,"error":{"code":-32000,"message":f"store API error:{exc}"}}
 
 
