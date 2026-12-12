@@ -21,7 +21,7 @@ order_data = [
     "customer_phone":"+91-8826342189",
     "status":"DELIVERED",
     "total": 4289.00,
-    "placed_at":"2026-14-08:16:00",
+    "placed_at":"2026-11-08:16:00",
     "customer_note":"Leave package at the gate side"
 },
 {
@@ -32,7 +32,7 @@ order_data = [
     "customer_phone":"+91-8826323489",
     "status":"PAID",
     "total": 1291.00,
-    "placed_at":"2026-20-10:04:53",
+    "placed_at":"2026-02-10:04:00",
     "customer_note":"gift receipt needed" 
 },
 {
@@ -63,7 +63,7 @@ order_data = [
     "customer_name":"pradeep sirniti",
     "customer_email":"pradeep.sriniti@example.com",
     "customer_phone":"+91-9086534218",
-    "status":"CANCEllED",
+    "status":"CANCELLED",
     "total": 1912.00,
     "placed_at":"2026-04-03:12:10",
     "customer_note":"Ordered wrong size"
@@ -159,7 +159,7 @@ class OrderIdBody(BaseModel):
     id:str
 
 def get_user_from_header(authorization:str | None) -> dict:
-    if not authorization or not authorization, startswith("Bearer "):
+    if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code =401 , details = "Missing Bearer token")
     token = authorization.replace("Bearer ","",1).strip()
     if token not in Tokens:
@@ -174,7 +174,7 @@ def get_merchant_or_fail(authorization:str | None)->str:
 
 @app.get("/health")
 def health():
-    return("status":"ok")
+    return{"status":"ok"}
 
 @app.get("/auth/me")
 def auth_me(authorization:str | None = Header(default=None)):
@@ -196,7 +196,7 @@ def list_orders(status : str | None , authorization:str | None = Header(default=
 def lookup_order(id:str, authorization:str | None = Header(default=None)):
     merchant = get_merchant_or_fail(authorization)
     order = ORDERS.get(id)
-    if not order or order[merchant] !=merchant:
+    if not order or order["merchant"] !=merchant:
         return {"status": False , "message":"order not found"}
     return {"status":True , "order":order}
 
@@ -204,10 +204,10 @@ def lookup_order(id:str, authorization:str | None = Header(default=None)):
 def refund_order(body:OrderIdBody , authorization:str | None = Header(default=None)):
     merchant = get_merchant_or_fail(authorization)
     order = ORDERS.get(id)
-    if not order or order[merchant] !=merchant:
+    if not order or order["merchant"] !=merchant:
         raise HTTPException(status_code =404 , detail = "order not found")
     if order["status"] not in ("PAID","SHIPPED","DELIVERED"):
-        raise HTTPException(status_code = 409 , detail = f"cannont refund order in status {order['status']}")
+        raise HTTPException(status_code = 409 , detail = f"cannot refund order in status {order['status']}")
     order["status"] = "REFUNDED"
     return {"status" :"refunded","order":order}
 
@@ -218,7 +218,8 @@ def cancel_order(body:OrderIdBody , authorization:str | None = Header(default=No
     if not order or order[merchant] !=merchant:
         raise HTTPException(status_code =404 , detail = "order not found")
     if order["status"] not in ("PLACED","PAID"):
-        raise HTTPException(status_code = 409 , detail = f"cannont cancel order in status {order['status']}")
-    order["status"] = "CANCEllED"
-    return {"status" :"refunded","order":order}
+        raise HTTPException(status_code = 409 , detail = f"cannot cancel order in status {order['status']}")
+    order["status"] = "CANCELLED"
+    return {"status" :"cancelled","order":order}
+
 
