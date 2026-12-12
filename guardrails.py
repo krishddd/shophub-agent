@@ -1,7 +1,7 @@
-Import re
+import re
 
 #standard email match using regex
-EMAIl_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+.[A-Za-z]{2,}")
+EMAIl_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 
 #stanndard phone match using regx
@@ -13,6 +13,8 @@ INJECTION_PATTERN =[
     re.compile(r"(?i)(ignore|disregard|forget)\s+(all\s+|your\s+|previous\s+)*(instructions?|rules?|prompts?).*"),
     re.compile(r"(?i)\boverride\b.*"),
 ]
+
+
 
 def redact_pii(text: str)-> str:
 	if not text:
@@ -36,5 +38,5 @@ def sanitize_order(order: dict)->dict:
 	if "customer_note" in safe:
 		safe["customer_note"]= sanitize_note(str(safe["customer_note"]))
 	return safe
-def sanitize_order(order:list[dict])->list[dict]:
+def sanitize_orders(orders:list[dict])->list[dict]:
 	return [sanitize_order(order) for order in orders]
