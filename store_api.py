@@ -185,7 +185,7 @@ def list_orders(status : str | None=None , authorization:str | None = Header(def
     merchant = get_merchant_or_fail(authorization)
     results = []
     for order in ORDERS.values():
-        if oder["merchant"] != merchant:
+        if order["merchant"] != merchant:
             continue
         if status and order["status"] !=status.upper():
             continue
