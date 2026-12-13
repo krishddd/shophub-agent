@@ -128,3 +128,15 @@ curl.exe -X POST http://localhost:8000/chat/decision ^
   -H "Content-Type: application/json" ^
   -d "{\"thread_id\":\"t5\",\"decision\":\"approve\"}"
 ```
+
+_
+
+## Step 4: Run Automated Tests (`pytest`)
+
+Runs completely offline with no API key or running servers needed (`LLM_PROVIDER=fake`, using `respx` + `ASGITransport`):
+
+```cmd
+.venv\Scripts\python.exe -m pytest -v
+```
+
+This runs 5 tests in `tests/test_app.py` verifying fail-closed `403` auth, cross-tenant isolation (`1107` hidden from `merchant_a`), PII/injection guardrails, and refund/cancel proposal approval and rejection.
