@@ -220,6 +220,6 @@ async def chat_decision(body: DecisionRequest,authorization:str |None= Header(de
 	}
 
 }
-result = await app.state.graph.ainvoke(Command(resume=decision),config=config)
-reply = str(result["messages"][-1].content)
-return {"thread_id":body.thread_id,"decision":decision,"reply":reply}
+	result = await app.state.graph.ainvoke(Command(resume=decision),config=config)
+	reply = str(result["messages"][-1].content)
+	return {"thread_id":body.thread_id,"decision":decision,"reply":reply}
