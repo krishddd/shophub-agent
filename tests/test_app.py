@@ -109,7 +109,7 @@ async def test_proposal_and_reject_cancel():
         stream_resp = await client.post(
             "/chat/stream",
             headers={"Authorization": "Bearer token_merchant_a"},
-            json={"thread_id": "t4", "message": "refund order 1104"},
+            json={"thread_id": "t5", "message": "cancel order 1104"},
         )
         assert "event: proposal" in stream_resp.text
         assert store_api.ORDERS["1104"]["status"] == "PLACED"
