@@ -19,11 +19,11 @@ def last_human_text(messages: list[BaseMessage])->str:
 def summarize_tool(user_text:str,raw_json:str)->str:
 	data = json.loads(raw_json)
 	if not data.get("ok"):
-		return f"I could not complete the request :{data.get('error','unknown error')}"
+		return f"I could not complete the request: {data.get('error','unknown error')}"
 
 	if "order" in data:
 		o=data["order"]
-		return f"Order{o['id']} ({o['customer_name']}) is {o['status']}, total{o['total']} Note:{o['customer_note']}"
+		return f"Order{o['id']} ({o['customer_name']}) is {o['status']}, total {o['total']} Note:{o['customer_note']}"
 
 	orders = data.get("orders",[])
 	if not orders:
