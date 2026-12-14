@@ -7,7 +7,7 @@ import orchestrator
 import orders_agent
 import store_api
 
-os.environ["LLM_PROVIDER"]="fake"
+os.environ.setdefault("LLM_PROVIDER", "fake")
 
 def forward_to(asgi_app):
 	async def handler(request:httpx.Request)-> httpx.Response:
