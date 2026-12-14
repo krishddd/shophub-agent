@@ -28,10 +28,11 @@ def forward_to(asgi_app):
 def reset_env():
 	store_api.reset_orders()
 	orchestrator.app.state.graph = orchestrator.build_graph(MemorySaver())
-	with respx.mock(assert_all_called=False) as mock:
-		mock.route(host="localhost",port=8001).mock(side_effect=forward_to(store_api.app))
-		mock.route(host="localhost",port=8002).mock(side_effect=forward_to(orders_agent.app))
-		yield
+    with respx.mock(assert_all_called=False) as mock:
+        mock.route(host="localhost", port=8001).mock(side_effect=forward_to(store_api.app))
+        mock.route(host="localhost", port=8002).mock(side_effect=forward_to(orders_agent.app))
+        mock.route(host="localhost", port=11434).pass_through()
+        yield
 
 def chat_client():
 	return httpx.AsyncClient(
